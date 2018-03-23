@@ -1,0 +1,99 @@
+``build.gradle`` 내에 사용자정의한 확장속성의 값을 DTO에 담는 방법을 확인한다.
+
+.``build.gradle``
+[source,groovy]
+----
+apply plugin: 'i18nmsggenerator'
+
+// 생략 
+
+i18nMsgGenerator {
+    spreadSheetId = "test"
+    cellRange = "test"
+    type = "msg"
+}
+----
+
+위처럼 사용자정의한 ``i18nMsgGenerator`` 확장속성을 담당하는 DTO(Data Transfer Object)는 다음과 같다.
+
+.``I18nMsgGeneratorExtension``
+[source,java]
+----
+public class I18nMsgGeneratorExtension {
+    private String spreadSheetId;
+    private String cellRange;
+    private MessageType type;
+
+    public String getSpreadSheetId() {
+        return spreadSheetId;
+    }
+
+    public String getCellRange() {
+        return cellRange;
+    }
+
+    public MessageType getType() {
+        return type;
+    }
+
+    public void setSpreadSheetId(String spreadSheetId) {
+        this.spreadSheetId = spreadSheetId;
+    }
+
+    public void setCellRange(String cellRange) {
+        this.cellRange = cellRange;
+    }
+
+    public void setType(String type) {
+        this.type = MessageType.of(type);
+    }
+}
+----
+
+플러그인에 ``i18nMsgGenerator`` 확장은 플러그인 ``I18nMsgGeneratorPlugin``에 다음과 같이 정의되어 있다.
+
+[source,java]
+----
+public class I18nMsgGeneratorPlugin implements Plugin<Project> {
+    @Override
+    public void apply(Project project) {
+        I18nMsgGeneratorExtension extension = project.getExtensions().create("i18nMsgGenerator", I18nMsgGeneratorExtension.class);
+
+        //TODO
+        project.task("generateCredential");
+
+        project.task("generateMsg")
+                .doFirst(task -> {
+                    //TODO credential_client.json 파일이 있는지 확인
+                })
+                .doLast(task -> {
+                    System.out.println("SpreadSheetId: " + extension.getSpreadSheetId());
+                    System.out.println("Range: " + extension.getCellRange());
+                    System.out.println("Type: " + extension.getType());
+                });
+    }
+}
+----
+
+위와 같은 형태로 플러그인을 선언한 후 플러그인에서 정의한 ``generateMsg`` 태스크를 실행하면 다음과 같은 내용을 볼 수 있다.
+
+[source,console]
+----
+:buildSrc:compileJava
+:buildSrc:compileGroovy NO-SOURCE
+:buildSrc:processResources UP-TO-DATE
+:buildSrc:classes
+:buildSrc:jar
+:buildSrc:assemble
+:buildSrc:compileTestJava NO-SOURCE
+:buildSrc:compileTestGroovy NO-SOURCE
+:buildSrc:processTestResources NO-SOURCE
+:buildSrc:testClasses UP-TO-DATE
+:buildSrc:test NO-SOURCE
+:buildSrc:check UP-TO-DATE
+:buildSrc:build
+:generateMsg
+SpreadSheetId: test
+Range: test
+Type: MESSAGES
+----
